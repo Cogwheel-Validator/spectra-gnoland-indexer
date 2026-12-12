@@ -376,7 +376,8 @@ func (d *DataProcessor) ProcessMessages(
 		}
 	}
 
-	addresses := createAddressTx(aggregatedDbMessages)
+	eventEntries := transferAddressEntries(transactions, allDecodedMsgs, resolved, d.chainName)
+	addresses := createAddressTx(aggregatedDbMessages, eventEntries)
 	timeout := 10*time.Second + (time.Duration(len(addresses)) * time.Second / 5)
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	err = d.dbPool.InsertRows(ctx, s.AsInsertable(addresses))
@@ -436,6 +437,7 @@ func decodeTx(
 	}
 	// Collect addresses from this transaction and store in map[string]struct{}
 	addresses := decodedMsg.CollectAllAddresses()
+	addresses = append(addresses, TransferAddresses(transaction.Response.GetEvents())...)
 	mu.Lock()
 	for _, address := range addresses {
 		addressesMap[address] = struct{}{}
@@ -600,10 +602,14 @@ func (d *DataProcessor) processValidatorSigning(
 	*valid = true
 }
 
-// createAddressTx builds a flat slice of AddressTx rows from all message groups.
-func createAddressTx(msgs *decoder.DbMessages) []s.AddressTx {
+// createAddressTx builds a flat slice of AddressTx rows from all message groups
+// and the extra entries, without duplicates.
+func createAddressTx(msgs *decoder.DbMessages, extra []decoder.AddressEntry) []s.AddressTx {
 	seen := make(map[key]s.AddressTx)
 	for _, entry := range msgs.AddressEntries() {
+		addToAddressTx(seen, entry.Addresses, entry.ChainName, entry.Timestamp)
+	}
+	for _, entry := range extra {
 		addToAddressTx(seen, entry.Addresses, entry.ChainName, entry.Timestamp)
 	}
 	result := make([]s.AddressTx, 0, len(seen))
@@ -630,4 +636,38 @@ func addToAddressTx(
 			}
 		}
 	}
+}
+
+// transferAddressEntries returns one address entry per transaction whose transfer
+// events name accounts, so those accounts are linked to the transaction in address_tx.
+// Transactions that couldn't be decoded are skipped, as their messages are.
+func transferAddressEntries(
+	transactions []TransactionsData,
+	decodedMsgs []*decoder.DecodedMsg,
+	resolved addresscache.Resolved,
+	chainName string,
+) []decoder.AddressEntry {
+	var entries []decoder.AddressEntry
+	for idx, transaction := range transactions {
+		if idx >= len(decodedMsgs) || decodedMsgs[idx] == nil {
+			continue
+		}
+		addresses := TransferAddresses(transaction.Response.GetEvents())
+		if len(addresses) == 0 {
+			continue
+		}
+		txAddresses := s.NewTxAddresses(decodedMsgs[idx].GetBasicData().TxHash)
+		for _, address := range addresses {
+			if id := resolved.GetAddress(address); id != 0 {
+				txAddresses.AddAddress(id)
+			}
+		}
+		entries = append(entries, decoder.AddressEntry{
+			Addresses: txAddresses,
+			ChainName: chainName,
+			Timestamp: transaction.Timestamp,
+			MsgType:   "transfer_events",
+		})
+	}
+	return entries
 }

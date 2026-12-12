@@ -3,6 +3,7 @@ package dataprocessor
 import (
 	rpcClient "github.com/Cogwheel-Validator/spectra-gnoland-indexer/indexer/rpc_client"
 	dictloader "github.com/Cogwheel-Validator/spectra-gnoland-indexer/pkgs/dict_loader"
+	"github.com/Cogwheel-Validator/spectra-gnoland-indexer/pkgs/eventaddr"
 	"github.com/Cogwheel-Validator/spectra-gnoland-indexer/pkgs/events_proto"
 	s "github.com/Cogwheel-Validator/spectra-gnoland-indexer/pkgs/schema"
 	"github.com/cosmos/gogoproto/proto"
@@ -147,4 +148,18 @@ func serializeEvent(events *[]rpcClient.Event) ([]byte, error) {
 		return nil, err
 	}
 	return bs, nil
+}
+
+// TransferAddresses returns the unique accounts that the transfer events show
+// taking part in the transaction: the "from" and "to" of every /bank.TransferEvent
+// and of every GRC20/GRC721 "Transfer" event, in the order they first appear. See
+// package eventaddr for the rules.
+func TransferAddresses(events []rpcClient.Event) []string {
+	var c eventaddr.Collector
+	for _, event := range events {
+		for _, attr := range event.Attrs {
+			c.Add(event.AtType, event.Type, attr.Key, attr.Value)
+		}
+	}
+	return c.List()
 }

@@ -62,6 +62,22 @@ func (dm *DecodedMsg) GetMsgTypes() []string {
 	return msgTypes
 }
 
+// GetMessageTables returns the table each message is stored in, in order, so the
+// index of an entry is the message's message_counter. Unlike GetMsgTypes it keeps
+// duplicates. Unregistered messages are left out, they are rejected when decoding.
+//
+// Returns:
+//   - []string: the table name of every message
+func (dm *DecodedMsg) GetMessageTables() []string {
+	tables := make([]string, 0, len(dm.Msgs))
+	for _, msg := range dm.Msgs {
+		if entry, ok := lookup(msg); ok {
+			tables = append(tables, entry.typeName)
+		}
+	}
+	return tables
+}
+
 // GetSigners returns the signers of the decoded message.
 //
 // Returns:
