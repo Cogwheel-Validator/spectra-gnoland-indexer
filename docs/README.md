@@ -8,6 +8,7 @@ This documentation is a work in progress and will be updated as the indexer is u
 - [Setup](./setup.md)
 - [Migrations](./migrations.md)
 - [Repairing typed events](./repair-events.md)
+- [Checking data integrity](./integrity.md)
 - [Scaling](./scaling.md)
 - [Benchmarks](./benchmarks.md)
 - [API](./api.md)
