@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-12
+
+New version with some stability and data integrity improvements. This version should
+address an issue that existed in previous releases.
+The transfer related events, usually present in some VM messages, weren't handled
+properly. The underlying issue was that their format was a bit different and not
+classical key-value pairs.
+The fix ensures these events are now properly parsed and indexed into the similar
+format. The bad news is that the data recorded with previous versions may be incomplete.
+So this release added 2 new CLI commands.
+
+`repair-events` is the single purpose CLI command with purpose to fix this issue.
+For now it will be like this, but in the future versions there might be additional
+commands for other data integrity fixes. The issue why this can't be automatic is
+because it requires RPC node with full archive history.
+
+Another new command, `check` although still a bit experimental. It provides a
+read-only verification of the almost all data. There might still be some edge
+cases where some data cannot be verified, or requires access to the RPC node
+to verify the data against the blockchain, which may not be helpful for some
+use cases. Still it provides an easier way to check the data and integrate as
+a CI process.
+
+### Added
+
+- Add integrity check ([#56](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/pull/56)) [da41135](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/commit/da41135c387387b871999801a50bec37e9002dc9)
+
+### Changes
+
+- Update dependencies and go version [b57bbf7](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/commit/b57bbf78840aa3fd20c0db5ee0bbf3019b68e732)
+- Bump softprops/action-gh-release from 3.0.4 to 3.0.5 ([#54](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/pull/54)) [175397d](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/commit/175397dbbc5203036bf8b54d1524621347bddb78)
+- Bump actions/setup-go from 7.0.0 to 7.1.0 ([#53](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/pull/53)) [1c3296c](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/commit/1c3296c2e49ef8ec355d01423e1741e75ae30ca7)
+- Bump softprops/action-gh-release from 3.0.3 to 3.0.4 ([#52](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/pull/52)) [9e8f20b](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/commit/9e8f20b8295fa9540dadcabcb9e0233f31fead8f)
+- Bump docker/login-action from 4.6.0 to 4.8.0 ([#51](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/pull/51)) [4b22608](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/commit/4b226087c52be689d854673bdeec7f587183c865)
+
+### Fixed
+
+- Process transaction events properly ([#55](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/pull/55)) [45dd687](https://github.com/Cogwheel-Validator/spectra-gnoland-indexer/commit/45dd687fa784d93f0aa98160966b45b19402159a)
+
 ## [1.0.0] - 2026-10-26
 
 This marks the first stable release. What makes this release special and stable
