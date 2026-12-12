@@ -1,4 +1,4 @@
-FROM golang:1.26.10 AS builder
+FROM golang:1.26.12 AS builder
 
 WORKDIR /app
 
@@ -18,9 +18,9 @@ RUN if [ -z "$VERSION" ]; then \
     fi && \
     if [ "$NETWORK" = "testnet" ]; then export GOWORK=/app/go.testnet.work; fi; \
     GOTOOLCHAIN=auto go build -ldflags="-s -w \
-        -X 'github.com/Cogwheel-Validator/spectra-gnoland-indexer/indexer/cmd.Commit=${GIT_COMMIT}' \
-        -X 'github.com/Cogwheel-Validator/spectra-gnoland-indexer/indexer/cmd.Version=${VERSION}'" \
-        -o indexer ./indexer/cmd/indexer.go
+    -X 'github.com/Cogwheel-Validator/spectra-gnoland-indexer/indexer/cmd.Commit=${GIT_COMMIT}' \
+    -X 'github.com/Cogwheel-Validator/spectra-gnoland-indexer/indexer/cmd.Version=${VERSION}'" \
+    -o indexer ./indexer/cmd/indexer.go
 
 RUN chmod +x indexer
 RUN touch config.yml
